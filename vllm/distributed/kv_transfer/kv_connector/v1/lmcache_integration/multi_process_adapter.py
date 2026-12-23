@@ -605,9 +605,12 @@ class LMCacheMPWorkerAdapter:
 
         """
         finished_stores = set()
+        inflight_stores = set()
         finished_retrieves = set()
         for request_id, (s_future, other_reqs) in self.store_futures.items():
             if not s_future.query():
+                inflight_stores.add(request_id)
+                inflight_stores.update(other_reqs)
                 continue
 
             s_result = s_future.result()
@@ -650,7 +653,7 @@ class LMCacheMPWorkerAdapter:
 
         ret_stores = set()
         for req_id in finished_req_ids_from_engine:
-            if req_id in self.finished_stores or req_id in self.store_futures:
+            if req_id in self.finished_stores or req_id in inflight_stores:
                 self.previously_finished.add(req_id)
             else:
                 ret_stores.add(req_id)
